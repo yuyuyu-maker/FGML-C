@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.so
+.venv/
+venv/
+env/
+
+# Training outputs
+test_in_concept/logs/
+test_in_concept/runs/
+test_in_concept/reports/
+*.pth
+*.pt
+*.ckpt
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# Local data (users provide their own; keep README)
+data/*
+!data/README.md
+*.tar.gz
