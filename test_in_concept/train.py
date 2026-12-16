@@ -5,8 +5,8 @@ Concept 实验训练入口。
   --mode staged    四阶段（推荐）
   --mode e2e       单阶段端到端
 示例:
-  cd /path/to/FGML-C
-  python -m test_in_concept.train --mode staged --images /path/to/images ...
+  cd your_path/FGML-C
+  python -m test_in_concept.train --mode staged --images your_path/images ...
 """
 
 from __future__ import annotations

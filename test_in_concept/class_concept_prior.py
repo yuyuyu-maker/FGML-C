@@ -187,9 +187,9 @@ def main():
     concepts = str(DEFAULT_CONCEPTS_CSV)
 
     jobs = [
-        ("28class", str(root / "class28_merged_data.csv"), None),
-        ("5class", str(root / "5class" / "class5.csv"), PRIOR_5CLASS),
-        ("9class", str(root / "merged_result_9class_20251130.csv"), None),
+        ("28class", "your_path/labels.csv", None),
+        ("5class", "your_path/labels_5class.csv", PRIOR_5CLASS),
+        ("9class", "your_path/labels_8class.csv", None),
     ]
     summaries = []
     for tag, merged, prior in jobs:

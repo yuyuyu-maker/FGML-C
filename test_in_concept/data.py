@@ -29,17 +29,37 @@ from loss_function_and_feature import (  # noqa: E402
 )
 from test_in_concept.concept_processor import ConceptProcessor  # noqa: E402
 
-DEFAULT_CONCEPTS_CSV = Path(__file__).resolve().parent / "zoo2MainSpecz_concepts.csv"
+DEFAULT_CONCEPTS_CSV = Path("your_path/concepts.csv")
 
 
-def _stratify_labels_if_ok(y):
-    y = np.asarray(y)
-    if y.size == 0:
-        return None
-    for c in np.unique(y):
-        if np.sum(y == c) < 2:
-            return None
-    return y
+def _split_with_rare_in_train(arrays, test_size, random_state):
+    """Stratified split. Classes with fewer than two rows stay in the train side.
+
+    A single rare class used to disable stratification for every class, so the
+    val/test cut of the 28-class sample was an unstratified draw and a rare
+    class could land entirely in the test set.
+    """
+    y = np.asarray(arrays[2])
+    counts = Counter(int(v) for v in y.tolist())
+    rare = np.array([counts[int(v)] < 2 for v in y])
+    keep = ~rare
+    kept = [np.asarray(a)[keep] for a in arrays]
+    stratify = kept[2] if keep.sum() and len(np.unique(kept[2])) > 1 else None
+    if stratify is not None:
+        for c in np.unique(stratify):
+            if np.sum(stratify == c) < 2:
+                stratify = None
+                break
+    parts = train_test_split(
+        *kept, test_size=test_size, random_state=random_state, stratify=stratify,
+    )
+    out = []
+    for i in range(len(arrays)):
+        train_part, test_part = parts[2 * i], parts[2 * i + 1]
+        if rare.any():
+            train_part = np.concatenate([np.asarray(arrays[i])[rare], train_part])
+        out.extend([train_part, test_part])
+    return out
 
 
 def _read_id_csv(path: str) -> pd.DataFrame:
@@ -332,15 +352,13 @@ def prepare_concept_dataloaders(
     use_weighted_sampler: bool = True,
     holdout_merger: bool = False,
 ) -> Tuple[Dict[int, Tuple[DataLoader, DataLoader, DataLoader]], dict]:
-    st1 = _stratify_labels_if_ok(labels)
-    train_a, temp_a, train_o, temp_o, train_y, temp_y, train_r, temp_r, train_e, temp_e = train_test_split(
-        asset_ids, objids, labels, redshifts, redshift_errs,
-        test_size=0.1, random_state=random_seed, stratify=st1,
+    train_a, temp_a, train_o, temp_o, train_y, temp_y, train_r, temp_r, train_e, temp_e = _split_with_rare_in_train(
+        [asset_ids, objids, labels, redshifts, redshift_errs],
+        test_size=0.1, random_state=random_seed,
     )
-    st2 = _stratify_labels_if_ok(temp_y)
-    val_a, test_a, val_o, test_o, val_y, test_y, val_r, test_r, val_e, test_e = train_test_split(
-        temp_a, temp_o, temp_y, temp_r, temp_e,
-        test_size=0.5, random_state=random_seed, stratify=st2,
+    val_a, test_a, val_o, test_o, val_y, test_y, val_r, test_r, val_e, test_e = _split_with_rare_in_train(
+        [temp_a, temp_o, temp_y, temp_r, temp_e],
+        test_size=0.5, random_state=random_seed,
     )
 
     features_df = pd.read_csv(features_path)

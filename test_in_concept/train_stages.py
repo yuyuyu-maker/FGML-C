@@ -537,47 +537,6 @@ def run_staged_training(args: argparse.Namespace) -> dict:
         "enable_regression": args.enable_regression,
     }
 
-    # Phase 0/1 审计：仅 with_concept
-    if enable_concept and os.path.exists(recommended_path) and not getattr(args, "skip_audit", False):
-        try:
-            from test_in_concept.concept_audit import load_model as audit_load, run_audit  # noqa: WPS433
-            log.info("运行 concept 耦合审计 → %s", recommended_path)
-            audit_model = MultiModalConceptGalaxyModel(
-                backbone_type="vit", fusion_type="concat", feature_dim=args.feature_dim,
-                num_classes=args.num_classes, enable_tabular=True, enable_concept=True,
-                enable_regression=False, freeze_image_encoder=True,
-                concept_source=concept_source, enable_concept_probe=True, freeze_cbm_head=True,
-            ).to(device)
-            sd = torch.load(recommended_path, map_location=device)
-            audit_model.load_state_dict(sd, strict=False)
-            audit_model.eval()
-            audit_report = run_audit(audit_model, train_loader2, test_loader2, device, seed=args.seed)
-            audit_report["meta"] = {
-                "ckpt": recommended_path,
-                "concept_source": concept_source,
-                "recommended_stage": recommended_stage,
-            }
-            audit_path = os.path.join(result_dir, "concept_audit.json")
-            with open(audit_path, "w", encoding="utf-8") as f:
-                json.dump(to_jsonable(audit_report), f, indent=2, ensure_ascii=False)
-            summary["concept_audit"] = {
-                "path": audit_path,
-                "full_acc": audit_report["full"]["accuracy"],
-                "mask_drop_acc": audit_report["drops"]["mask_drop_acc"],
-                "shuffle_drop_acc": audit_report["drops"]["shuffle_drop_acc"],
-                "concept_only_acc": audit_report["concept_only_probe"]["accuracy"],
-                "fidelity": audit_report["concept_only_probe"]["fidelity_vs_full"],
-            }
-            log.info(
-                "审计完成: mask_drop=%+.4f shuffle_drop=%+.4f fidelity=%.4f",
-                summary["concept_audit"]["mask_drop_acc"],
-                summary["concept_audit"]["shuffle_drop_acc"],
-                summary["concept_audit"]["fidelity"],
-            )
-            release_gpu(audit_model)
-        except Exception:
-            log.exception("concept 审计失败（不影响训练结果）")
-
     with open(os.path.join(result_dir, "staged_summary.json"), "w", encoding="utf-8") as f:
         json.dump(to_jsonable(summary), f, indent=2, ensure_ascii=False)
     with open(os.path.join(result_dir, "staged_histories.json"), "w", encoding="utf-8") as f:

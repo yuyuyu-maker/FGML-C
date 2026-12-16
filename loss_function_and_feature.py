@@ -5,10 +5,8 @@ import torch.nn.functional as F
 import torch.nn as nn
 import matplotlib.pyplot as plt
 from sklearn.metrics import accuracy_score
-import data_ycl
 from torch.utils.data import DataLoader, Dataset
 import torchvision.models as models
-import train_resnet
 import torch
 import pandas as pd
 import numpy as np

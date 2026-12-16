@@ -5,10 +5,8 @@ import torch.nn.functional as F
 import torch.nn as nn
 import matplotlib.pyplot as plt
 from sklearn.metrics import accuracy_score
-import data_ycl
 from torch.utils.data import DataLoader, Dataset
 import torchvision.models as models
-import train_resnet
 import torch
 import pandas as pd
 import numpy as np
@@ -2075,7 +2073,7 @@ def save_visualize_random_samples(
 
 _WORKSPACE_ROOT = Path(__file__).resolve().parent
 # 默认训练图像根目录（可被环境变量 GALAXY_IMAGES_DIR 或命令行 --images 覆盖）
-DEFAULT_GALAXY_IMAGES_DIR = "/workspace/galaxy_plsy/galaxy/galaxy_test/train_images/images"
+DEFAULT_GALAXY_IMAGES_DIR = "your_path/images"
 
 
 def _resolve_path(path: str, base: Optional[Path] = None) -> str:
@@ -2095,7 +2093,7 @@ class TrainConfig:
     images_path: str
     features_path: str
     merged_data_path: str
-    result_dir: str = "results_xr/experiments/default_run"
+    result_dir: str = "your_path/runs"
     sample_frac: float = 0.7
     batch_size: int = 32
     seed: int = 51
@@ -2115,9 +2113,9 @@ class TrainConfig:
         """与历史脚本硬编码接近的默认配置（未走 argparse 时使用）。"""
         return cls(
             images_path=DEFAULT_GALAXY_IMAGES_DIR,
-            features_path=str(_WORKSPACE_ROOT / "attributes_cleaned_dele999.csv"),
-            merged_data_path=str(_WORKSPACE_ROOT / "class28_merged_data.csv"),
-            result_dir=str(_WORKSPACE_ROOT / "results_xr/vit+transformer+concat_1"),
+            features_path="your_path/attributes.csv",
+            merged_data_path="your_path/labels.csv",
+            result_dir="your_path/runs",
             asset_preview_id=300,
         )
 
@@ -2139,13 +2137,13 @@ def build_train_argparser() -> argparse.ArgumentParser:
         default=DEFAULT_GALAXY_IMAGES_DIR,
         help=f"图像目录（{{asset_id}}.jpg）。默认: {DEFAULT_GALAXY_IMAGES_DIR}；环境变量 GALAXY_IMAGES_DIR 优先于本参数。",
     )
-    p.add_argument("--features", type=str, default=str(root / "attributes_cleaned_dropna.csv"))
-    p.add_argument("--merged", type=str, default=str(root / "class28_merged_data.csv"))
+    p.add_argument("--features", type=str, default="your_path/attributes.csv")
+    p.add_argument("--merged", type=str, default="your_path/labels.csv")
     p.add_argument(
         "--result-dir",
         type=str,
         default=None,
-        help="checkpoint / 指标 / 曲线输出目录；默认 results_xr/exp_<mode>_<时间戳>",
+        help="checkpoint directory; default your_path/runs",
     )
     p.add_argument("--sample-frac", type=float, default=0.7)
     p.add_argument("--batch-size", type=int, default=32)
@@ -2177,7 +2175,7 @@ def train_config_from_namespace(args: argparse.Namespace) -> TrainConfig:
     features = _resolve_path(args.features, root)
     merged = _resolve_path(args.merged, root)
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    default_rd = root / "results_xr" / f"exp_{args.mode}_{ts}"
+    default_rd = Path("your_path/runs") / f"exp_{args.mode}_{ts}"
     if args.result_dir:
         result_dir = _resolve_path(args.result_dir, root)
     else:
@@ -2374,7 +2372,7 @@ def main(t_c=10, t_r=10, config: Optional[TrainConfig] = None):
         stage2_save_path = os.path.join(result_dir, "stage2_frozen_image_encoder_f1.pth")
         stage3_save_path = os.path.join(result_dir, "stage3_fine_tuned_model_f1.pth")
         #stage3_save_path = os.path.join(result_dir, f"stage3_fine_tuned_model_f1_t_c_{t_c}_t_r_{t_r}.pth")
-        #stage3_save_path ="./results_xr/parameter_melting/stage3_fine_tuned_model_f1_t_c_3_t_r_5.pth"
+        #stage3_save_path = "your_path/stage3_fine_tuned_model.pth"
         cm_1_save_path = os.path.join(result_dir, "confusion_matrix_stage1.xlsx")
         cm_2_save_path = os.path.join(result_dir, "confusion_matrix_stage3.xlsx")  
         cm_3_save_path = os.path.join(result_dir, "confusion_matrix_final.xlsx")
@@ -2633,8 +2631,8 @@ def main(t_c=10, t_r=10, config: Optional[TrainConfig] = None):
 
         # 输出文件保存的路径
         #print(f"Results saved to {output_file}")
-        visualize_save_dir_2="results_xr/zsy_2/stage2_top3_samples"
-        visualize_save_dir_3="results_xr/zsy_2/stage3_top3_samples"
+        visualize_save_dir_2="your_path/stage2_samples"
+        visualize_save_dir_3="your_path/stage3_samples"
         save_visualize_random_samples(top3_preds_list_2, true_lables_list_2, val_loader2, visualize_save_dir_2, num_samples=100)
         
         # 保存为Excel文件
@@ -2735,8 +2733,8 @@ def main(t_c=10, t_r=10, config: Optional[TrainConfig] = None):
 
 def text():
     images_path = DEFAULT_GALAXY_IMAGES_DIR
-    features_path = "attributes_cleaned_dropna.csv"
-    merged_data_path = "class28_merged_data.csv"
+    features_path = "your_path/attributes.csv"
+    merged_data_path = "your_path/labels.csv"
     asset_ids,labels, redshifts, redshift_errs = load_and_sample_data(
         merged_data_path,features_path,images_path ,sample_frac=0.9
     )
@@ -2824,9 +2822,9 @@ def test_image_attribute_model():
             info(f"GPU信息: {torch.cuda.get_device_name()} | 显存: {torch.cuda.get_device_properties(0).total_memory / 1024**3:.1f} GB")
 
         # 数据路径
-        images_path = "/workspace/galaxy_plsy/galaxy/galaxy_test/train_images/images"
-        features_path = "attributes_cleaned_dropna.csv"
-        merged_data_path = "class28_merged_data.csv"
+        images_path = "your_path/images"
+        features_path = "your_path/attributes.csv"
+        merged_data_path = "your_path/labels.csv"
         info(f"图像路径: {images_path}")
         info(f"特征路径: {features_path}")
 
@@ -2902,9 +2900,9 @@ def test_main():
         # --------------------------
         # 数据加载
         # --------------------------
-        images_path = "/workspace/galaxy_plsy/galaxy/galaxy_test/train_images/images"
-        features_path = "attributes_cleaned_dele999.csv"
-        merged_data_path = "class28_merged_data.csv"
+        images_path = "your_path/images"
+        features_path = "your_path/attributes.csv"
+        merged_data_path = "your_path/labels.csv"
         asset_ids, labels, redshifts, redshift_errs = load_and_sample_data(
             merged_data_path, features_path, images_path, sample_frac=0.9
         )
@@ -2916,7 +2914,7 @@ def test_main():
         # --------------------------
         # 加载训练好的模型
         # --------------------------
-        result_dir = "results_xr/vit+tranform+attention_onlyredshift"
+        result_dir = "your_path/runs"
         stage3_save_path = os.path.join(result_dir, "stage3_fine_tuned_model_f1_resnet.pth")
         model_stage3 = MultiModalGalaxyModel(
             backbone_type='vit', fusion_type='attention', feature_dim=512, num_classes=28,
@@ -3060,10 +3058,10 @@ def redshift_attention_analysis():
         # --------------------------
         # 数据加载
         # --------------------------
-        images_path = "/workspace/galaxy_plsy/galaxy/galaxy_test/train_images/images"
-        features_path = "attributes_cleaned_dropna.csv"
-        merged_data_path = "class28_merged_data.csv"
-        result_dir = "results_xr/vit+tranform+attention_onlyredshift"
+        images_path = "your_path/images"
+        features_path = "your_path/attributes.csv"
+        merged_data_path = "your_path/labels.csv"
+        result_dir = "your_path/runs"
         asset_ids, labels, redshifts, redshift_errs = load_and_sample_data(
             merged_data_path, features_path, images_path, sample_frac=0.9
         )
@@ -3155,9 +3153,9 @@ def redshift_attention_analysis():
         raise
 
 def draw_redshift():
-    images_path = "/workspace/galaxy_plsy/galaxy/galaxy_test/train_images/images"
-    merged_data_path = "class28_merged_data.csv"
-    features_path = "attributes_cleaned_dropna.csv"
+    images_path = "your_path/images"
+    merged_data_path = "your_path/labels.csv"
+    features_path = "your_path/attributes.csv"
     asset_ids,labels, redshifts, redshift_errs = load_and_sample_data(
         merged_data_path,features_path,images_path ,sample_frac=0.8
     )

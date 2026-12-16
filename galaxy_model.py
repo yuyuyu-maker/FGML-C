@@ -5,10 +5,8 @@ import torch.nn.functional as F
 import torch.nn as nn
 import matplotlib.pyplot as plt
 from sklearn.metrics import accuracy_score
-import data_ycl
 from torch.utils.data import DataLoader, Dataset
 import torchvision.models as models
-import train_resnet
 import torch
 import pandas as pd
 import numpy as np
@@ -78,7 +76,7 @@ class ImageEncoder(nn.Module):
 
         # ----------- backbone 构建 -----------
         if backbone_type == 'vit':
-            model_filename = "vit_base_patch16_224.pth"
+            model_filename = "your_path/vit_base_patch16_224.pth"
             model_path = Path(model_filename)
 
             if not model_path.exists():
